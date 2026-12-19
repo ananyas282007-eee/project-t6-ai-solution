@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import re
 from datetime import datetime, timezone
@@ -96,6 +97,44 @@ def extract_text_from_bytes(filename: str, data: bytes) -> str:
     return "\n\n".join(pages)
 
 
+class LocalHashEmbeddingFunction:
+    """Lightweight, zero-download embedding function safe for serverless /tmp limits."""
+
+    def __init__(self, dim: int = 256) -> None:
+        self.dim = dim
+
+    @staticmethod
+    def name() -> str:
+        return "local_hash_tfidf_256"
+
+    def _embed_text(self, text: str) -> list[float]:
+        vec = [0.0] * self.dim
+        tokens = re.findall(r"[a-z0-9]+", (text or "").lower())
+        if not tokens:
+            return vec
+
+        features: list[tuple[str, float]] = [(tok, 1.0) for tok in tokens]
+        for i in range(len(tokens) - 1):
+            features.append((f"{tokens[i]}_{tokens[i + 1]}", 0.7))
+
+        for feat, weight in features:
+            digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=8).digest()
+            idx = int.from_bytes(digest[:4], "little") % self.dim
+            sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+            vec[idx] += sign * weight
+
+        norm = math.sqrt(sum(v * v for v in vec))
+        if norm > 0:
+            vec = [v / norm for v in vec]
+        return vec
+
+    def __call__(self, input: list[str]) -> list[list[float]]:
+        return [self._embed_text(text) for text in input]
+
+    def embed_query(self, input: list[str]) -> list[list[float]]:
+        return self.__call__(input)
+
+
 class RAGStore:
     """Local persistent ChromaDB vector store for document ingestion and retrieval."""
 
@@ -106,9 +145,11 @@ class RAGStore:
             path=str(self.persist_dir),
             settings=Settings(anonymized_telemetry=False),
         )
+        self.embedding_fn = LocalHashEmbeddingFunction(dim=256)
         self.collection = self.client.get_or_create_collection(
             name=collection_name,
             metadata={"hnsw:space": "cosine"},
+            embedding_function=self.embedding_fn,
         )
 
     def ingest_bytes(self, filename: str, data: bytes) -> dict[str, Any]:
