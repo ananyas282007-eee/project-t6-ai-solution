@@ -8,8 +8,17 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
+if os.getenv("VERCEL"):
+    os.environ["HOME"] = "/tmp"
+    os.environ["XDG_CACHE_HOME"] = "/tmp/.cache"
+    os.environ["CHROMA_CACHE_DIR"] = "/tmp/.cache/chroma"
+    os.environ["ANONYMIZED_TELEMETRY"] = "False"
+    Path("/tmp/.cache/chroma").mkdir(parents=True, exist_ok=True)
+
 # pyrefly: ignore[missing-import]
 import chromadb
+# pyrefly: ignore[missing-import]
+from chromadb.config import Settings
 # pyrefly: ignore[missing-import]
 from pypdf import PdfReader
 
@@ -93,7 +102,10 @@ class RAGStore:
     def __init__(self, persist_dir: Path = CHROMA_PATH, collection_name: str = COLLECTION_NAME) -> None:
         self.persist_dir = Path(persist_dir)
         self.persist_dir.mkdir(parents=True, exist_ok=True)
-        self.client = chromadb.PersistentClient(path=str(self.persist_dir))
+        self.client = chromadb.PersistentClient(
+            path=str(self.persist_dir),
+            settings=Settings(anonymized_telemetry=False),
+        )
         self.collection = self.client.get_or_create_collection(
             name=collection_name,
             metadata={"hnsw:space": "cosine"},

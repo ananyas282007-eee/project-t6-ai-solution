@@ -14,7 +14,7 @@ from openai import OpenAI
 # pyrefly: ignore[missing-import]
 from pydantic import BaseModel, Field
 
-from evaluator import GROQ_MODEL, evaluate_answer
+from evaluator import GEMINI_MODEL, evaluate_answer
 from rag_store import get_rag_store
 from tools import TOOL_SCHEMAS, execute_tool
 
@@ -23,7 +23,7 @@ ENV_PATH = BACKEND_DIR / ".env"
 DATA_DIR = Path("/tmp/project_t6") if os.getenv("VERCEL") else BACKEND_DIR
 LOGS_PATH = DATA_DIR / "workflow_logs.jsonl"
 
-GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 MAX_REACT_STEPS = 5
 
 load_dotenv(ENV_PATH)
@@ -39,18 +39,18 @@ class StructuredAnswer(BaseModel):
     )
 
 
-def get_groq_api_key() -> str:
+def get_gemini_api_key() -> str:
     load_dotenv(ENV_PATH, override=False)
-    return os.getenv("GROQ_API_KEY", "").strip()
+    return os.getenv("GEMINI_API_KEY", "").strip()
 
 
-def _create_groq_client() -> OpenAI:
-    api_key = get_groq_api_key()
-    if not api_key or api_key == "your_groq_api_key_here":
+def _create_gemini_client() -> OpenAI:
+    api_key = get_gemini_api_key()
+    if not api_key or api_key == "your_gemini_api_key_here":
         raise RuntimeError(
-            "GROQ_API_KEY is missing or still set to the placeholder in backend/.env."
+            "GEMINI_API_KEY is missing or still set to the placeholder in backend/.env."
         )
-    return OpenAI(base_url=GROQ_BASE_URL, api_key=api_key)
+    return OpenAI(base_url=GEMINI_BASE_URL, api_key=api_key)
 
 
 def _extract_json_object(raw_text: str) -> dict[str, Any]:
@@ -121,7 +121,7 @@ def run_workflow(query: str) -> dict[str, Any]:
         raise ValueError("Query cannot be empty.")
 
     timestamp = datetime.now(timezone.utc).isoformat()
-    client = _create_groq_client()
+    client = _create_gemini_client()
     store = get_rag_store()
 
     # Step 1: Retrieve relevant context from ChromaDB
@@ -165,7 +165,7 @@ def run_workflow(query: str) -> dict[str, Any]:
 
     for iteration in range(1, MAX_REACT_STEPS + 1):
         completion = client.chat.completions.create(
-            model=GROQ_MODEL,
+            model=GEMINI_MODEL,
             temperature=0.2,
             messages=agent_messages,
             tools=TOOL_SCHEMAS,
@@ -251,7 +251,7 @@ def run_workflow(query: str) -> dict[str, Any]:
     )
 
     synth_completion = client.chat.completions.create(
-        model=GROQ_MODEL,
+        model=GEMINI_MODEL,
         temperature=0.1,
         response_format={"type": "json_object"},
         messages=[
@@ -304,7 +304,7 @@ def run_workflow(query: str) -> dict[str, Any]:
         query=clean_query,
         answer_text=answer_for_eval,
         context_text=combined_context,
-        model=GROQ_MODEL,
+        model=GEMINI_MODEL,
     )
 
     step_4_eval = {
@@ -320,7 +320,7 @@ def run_workflow(query: str) -> dict[str, Any]:
     log_entry = {
         "timestamp": timestamp,
         "query": clean_query,
-        "model": GROQ_MODEL,
+        "model": GEMINI_MODEL,
         "title": structured_answer.title,
         "rag_chunks": len(rag_hits),
         "tool_calls": len(tool_events),
@@ -358,7 +358,7 @@ def run_workflow(query: str) -> dict[str, Any]:
     return {
         "timestamp": timestamp,
         "query": clean_query,
-        "model": GROQ_MODEL,
+        "model": GEMINI_MODEL,
         "final_answer": structured_answer.model_dump(),
         "evaluation": evaluation.model_dump(),
         "steps": steps,

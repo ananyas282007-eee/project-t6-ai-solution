@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from typing import Any, Literal
 
@@ -9,7 +10,7 @@ from openai import OpenAI
 # pyrefly: ignore[missing-import]
 from pydantic import BaseModel, Field
 
-GROQ_MODEL = "llama-3.3-70b-versatile"
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 
 class EvaluationResult(BaseModel):
@@ -43,9 +44,9 @@ def evaluate_answer(
     query: str,
     answer_text: str,
     context_text: str,
-    model: str = GROQ_MODEL,
+    model: str = GEMINI_MODEL,
 ) -> EvaluationResult:
-    """Evaluate answer groundedness and hallucination risk using Groq."""
+    """Evaluate answer groundedness and hallucination risk using Gemini."""
     system_prompt = (
         "You are a strict AI grounding and hallucination evaluator. "
         "Compare the candidate answer strictly against the provided RAG and tool context. "

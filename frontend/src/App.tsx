@@ -136,12 +136,12 @@ export default function App() {
           {health && (
             <span
               className={`hidden rounded-full border px-2.5 py-1 font-mono text-[11px] sm:inline-flex ${
-                health.groq_configured
+                health.gemini_configured
                   ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-200'
                   : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
               }`}
             >
-              {health.groq_configured ? health.model : 'GROQ_API_KEY missing'}
+              {health.gemini_configured ? health.model : 'GEMINI_API_KEY missing'}
             </span>
           )}
         </div>
@@ -234,7 +234,7 @@ export default function App() {
               <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/5 p-6 text-center">
                 <Loader2 className="mx-auto h-7 w-7 animate-spin text-cyan-400" />
                 <p className="mt-3 text-sm font-medium text-cyan-200">
-                  Executing 4-Stage Pipeline on Groq (llama-3.3-70b-versatile)...
+                  Executing 4-Stage Pipeline on Gemini ({health?.model || 'gemini-2.5-flash'})...
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
                   1. RAG Retrieval → 2. ReAct Tool Loop → 3. Structured Synthesis → 4. Hallucination Evaluation

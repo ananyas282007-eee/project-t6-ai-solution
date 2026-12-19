@@ -1,7 +1,7 @@
 export interface HealthResponse {
   status: string;
   model: string;
-  groq_configured: boolean;
+  gemini_configured: boolean;
   indexed_documents: number;
 }
 
