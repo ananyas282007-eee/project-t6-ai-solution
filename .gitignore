@@ -1,0 +1,31 @@
+# Secrets & environment
+.env
+backend/.env
+frontend/.env
+frontend/.env.local
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local AI / runtime storage
+backend/chroma_db/
+backend/workflow_logs.jsonl
+
+# Node / Vite frontend
+frontend/node_modules/
+frontend/dist/
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Vercel
+.vercel/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
